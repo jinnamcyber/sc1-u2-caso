@@ -1,8 +1,8 @@
-"""Montador HTML standalone e 100% agnóstico para o ecrã do professor.
+"""Montador HTML standalone e 100% agnóstico para o ecrã do professor (Lições 1 a 6).
 
-Combina dados arbitrários do caso e da lição com retratos SVG vetoriais,
-clipes de voz offline em cache, CSS de projeção e motor interativo JS,
-sem depender de qualquer conteúdo fixo de unidade.
+Combina dados arbitrários do caso, consulta rápida e todas as lições com retratos SVG
+vetoriais, clipes de voz offline em cache, CSS editorial (estilo SG1/SG3) e motor
+interativo JS, sem depender de qualquer conteúdo fixo de unidade.
 """
 from __future__ import annotations
 
@@ -30,9 +30,9 @@ def _collect_speakable_texts(
     guia: Mapping[str, Any],
     pistas: List[Dict[str, Any]],
     suspeitos: List[Dict[str, Any]],
-    licao: Mapping[str, Any],
+    licoes: List[Dict[str, Any]],
 ) -> List[Dict[str, str]]:
-    """Recolhe frases faláveis da lição ativa para mapear áudio offline."""
+    """Recolhe frases faláveis de todas as lições para mapear áudio offline."""
     items: List[Dict[str, str]] = []
     seen: set[str] = set()
 
@@ -43,44 +43,39 @@ def _collect_speakable_texts(
         seen.add(norm)
         items.append({"id": explicit_id or audio.audio_key(norm), "texto_pt": norm})
 
-    for fr in licao.get("frases_audio", []) or []:
-        if isinstance(fr, Mapping):
-            add(fr.get("texto_pt"), str(fr.get("id") or ""))
-        elif isinstance(fr, str):
-            add(fr)
-
     add(guia.get("saudacao_pt"))
-    p_max = int(licao.get("pista_numero") or 1)
     for p in pistas:
-        if int(p.get("numero") or 0) <= p_max:
-            add(p.get("texto_pt"))
+        add(p.get("texto_pt"))
 
-    for sl in licao.get("slides_ensinar", []) or []:
-        add(sl.get("fala_guia_pt"))
-        add(sl.get("destaque_pt"))
-        tab = sl.get("tabela_conjugacao")
-        if isinstance(tab, Mapping):
-            for lin in tab.get("linhas", []) or []:
-                add(lin.get("exemplo_pt"))
-        for c in sl.get("cartoes_revelar", []) or []:
-            add(c.get("verso_pt"))
-
-    gancho = licao.get("gancho_proxima_licao")
-    if isinstance(gancho, Mapping):
-        add(gancho.get("texto_pt"))
+    for lic in licoes:
+        for fr in lic.get("frases_audio", []) or []:
+            if isinstance(fr, Mapping):
+                add(fr.get("texto_pt"), str(fr.get("id") or ""))
+            elif isinstance(fr, str):
+                add(fr)
+        for sl in lic.get("slides_ensinar", []) or []:
+            add(sl.get("fala_guia_pt"))
+            add(sl.get("destaque_pt"))
+            tab = sl.get("tabela_conjugacao")
+            if isinstance(tab, Mapping):
+                for lin in tab.get("linhas", []) or []:
+                    add(lin.get("exemplo_pt"))
+            for c in sl.get("cartoes_revelar", []) or []:
+                add(c.get("verso_pt"))
+        gancho = lic.get("gancho_proxima_licao")
+        if isinstance(gancho, Mapping):
+            add(gancho.get("texto_pt"))
+        for ex in lic.get("exercicios_ficha", []) or []:
+            if ex.get("descricao_cartao_pt"):
+                add(ex.get("descricao_cartao_pt"))
+        for rd in lic.get("rondas_equipas", []) or []:
+            add(rd.get("pergunta_pt"))
 
     for s in suspeitos:
         linhas = s.get("linhas_cartao") or {}
         if isinstance(linhas, Mapping):
-            for k in range(1, p_max + 1):
+            for k in range(1, 6):
                 add(linhas.get(k) or linhas.get(str(k)))
-
-    for ex in licao.get("exercicios_ficha", []) or []:
-        if ex.get("descricao_cartao_pt"):
-            add(ex.get("descricao_cartao_pt"))
-
-    for rd in licao.get("rondas_equipas", []) or []:
-        add(rd.get("pergunta_pt"))
 
     return items
 
@@ -91,17 +86,22 @@ def build_screen_html(
     audio_map: Optional[Mapping[str, str]] = None,
     output_path: Optional[Union[str, Path]] = None,
 ) -> str:
-    """Constrói o ficheiro HTML interativo completo e devolve o código HTML."""
+    """Constrói o ficheiro HTML interativo completo (todas as lições) e devolve o HTML."""
     meta = copy.deepcopy(dict(bundle.get("caso_meta") or {}))
     cores = copy.deepcopy(dict(bundle.get("cores") or {}))
     guia_raw = copy.deepcopy(dict(bundle.get("guia") or {}))
     pistas = copy.deepcopy(list(bundle.get("pistas") or []))
     suspeitos_raw = copy.deepcopy(list(bundle.get("suspeitos") or []))
     construtor = copy.deepcopy(dict(bundle.get("construtor_pessoa") or bundle.get("construtor") or {}))
-    lic_raw = licao or bundle.get("licao_1") or (bundle.get("licoes") or [{}])[0]
-    lic = copy.deepcopy(dict(lic_raw or {}))
+    consulta = copy.deepcopy(dict(bundle.get("consulta") or {}))
 
-    guia_raw["svg"] = avatars.render_guide_svg(guia_raw, size=72, bw=False, cores=cores)
+    licoes_raw = list(bundle.get("licoes") or [])
+    if not licoes_raw and (licao or bundle.get("licao_1")):
+        licoes_raw = [licao or bundle.get("licao_1")]
+    licoes: List[Dict[str, Any]] = [copy.deepcopy(dict(x or {})) for x in licoes_raw]
+    lic_ativa = licoes[0] if licoes else {}
+
+    guia_raw["svg"] = avatars.render_guide_svg(guia_raw, size=76, bw=False, cores=cores)
 
     suspeitos_enriched: List[Dict[str, Any]] = []
     for idx, s in enumerate(suspeitos_raw, start=1):
@@ -109,19 +109,19 @@ def build_screen_html(
         sc["svg_cor"] = avatars.render_avatar_svg(sc, bw=False, cores=cores, uid=f"sus{sc.get('numero', idx)}")
         suspeitos_enriched.append(sc)
 
-    for ex in lic.get("exercicios_ficha", []) or []:
-        if isinstance(ex, dict) and ex.get("tipo") == "desenhar_rosto":
-            ex["svg_vazio"] = avatars.blank_face_svg(bw=False)
-            ex["svg_alvo"] = avatars.render_avatar_svg(
-                ex.get("retrato_alvo") or {},
-                bw=False,
-                cores=cores,
-                show_height_ruler=False,
-                uid=f"alvo{ex.get('numero', 4)}",
-            )
+    for lic in licoes:
+        for ex in lic.get("exercicios_ficha", []) or []:
+            if isinstance(ex, dict) and ex.get("tipo") == "desenhar_rosto":
+                ex["svg_vazio"] = avatars.blank_face_svg(bw=False)
+                ex["svg_alvo"] = avatars.render_avatar_svg(
+                    ex.get("retrato_alvo") or {},
+                    bw=False,
+                    cores=cores,
+                    show_height_ruler=False,
+                    uid=f"alvo{lic.get('numero', 1)}_{ex.get('numero', 4)}",
+                )
 
-    # Preparar banco de áudio offline a partir de audio_map + cache persistente
-    speak_items = _collect_speakable_texts(guia_raw, pistas, suspeitos_enriched, lic)
+    speak_items = _collect_speakable_texts(guia_raw, pistas, suspeitos_enriched, licoes)
     cached_bank = audio.load_cache()
     provided_map = dict(audio_map or {})
     text_to_id: Dict[str, str] = {}
@@ -141,22 +141,13 @@ def build_screen_html(
         for aid, uri in id_to_uri.items()
     )
 
-    etapas = lic.get("etapas") or [
-        {"ordem": 1, "chave": "pista", "nome_pt": "1. A Pista", "nome_zh": ""},
-        {"ordem": 2, "chave": "ensinar", "nome_pt": "2. Ensinar", "nome_zh": ""},
-        {"ordem": 3, "chave": "ficha", "nome_pt": "3. Ficha", "nome_zh": ""},
-        {"ordem": 4, "chave": "caso", "nome_pt": "4. O Caso", "nome_zh": ""},
-        {"ordem": 5, "chave": "gancho", "nome_pt": "5. Próxima Pista", "nome_zh": ""},
-    ]
-    ribbon_parts: List[str] = []
-    for i, et in enumerate(etapas):
-        if i > 0:
-            ribbon_parts.append('<span class="step-arrow">→</span>')
-        ribbon_parts.append(
-            f'<button type="button" class="step-pill" data-step="{_esc(et.get("chave"))}" '
-            f'onclick="CASO_UI.goStep(\'{_esc(et.get("chave"))}\')">'
-            f'{_esc(et.get("nome_pt"))}<span class="zh">{_esc(et.get("nome_zh"))}</span></button>'
-        )
+    lesson_btns = "".join(
+        f'<button type="button" class="lesson-btn{" active" if i == 0 else ""}" '
+        f'data-lesson-idx="{i}" onclick="CASO_UI.setLesson({i})">'
+        f'L{l.get("numero", i + 1)} · {_esc(str(l.get("titulo_pt", "")).split("·")[-1].strip())}'
+        f'<span class="zh">{_esc(str(l.get("titulo_zh", "")).split("·")[-1].strip())}</span></button>'
+        for i, l in enumerate(licoes)
+    )
 
     app_payload = {
         "caso_meta": meta,
@@ -165,10 +156,12 @@ def build_screen_html(
         "pistas": pistas,
         "suspeitos": suspeitos_enriched,
         "construtor": construtor,
-        "licao": lic,
+        "consulta": consulta,
+        "licao": lic_ativa,
+        "licoes": licoes,
     }
 
-    titulo_doc = f"{meta.get('titulo', 'Caso')} — {lic.get('titulo_pt', '')}".strip(" —")
+    titulo_doc = f"{meta.get('disciplina', 'SC1')} · {meta.get('titulo', 'Caso')}"
     html_out = f"""<!DOCTYPE html>
 <html lang="pt-PT">
 <head>
@@ -183,22 +176,26 @@ def build_screen_html(
 <header class="topbar">
   <div>
     <div class="brand-title">{_esc(meta.get("titulo"))} <span class="zh">{_esc(meta.get("titulo_zh"))}</span></div>
-    <div class="brand-sub">{_esc(lic.get("titulo_pt"))} · {_esc(meta.get("disciplina"))} <span class="zh">{_esc(lic.get("titulo_zh"))}</span></div>
+    <div class="brand-sub">{_esc(meta.get("disciplina"))} · {_esc(meta.get("unidade"))}</div>
   </div>
   <nav class="mode-tabs" aria-label="Modos da aula">
     <button type="button" class="mode-tab active" data-mode="ensinar" onclick="CASO_UI.setMode('ensinar')">Ensinar</button>
-    <button type="button" class="mode-tab" data-mode="montar" onclick="CASO_UI.setMode('montar')">Montar uma pessoa</button>
+    <button type="button" class="mode-tab" data-mode="consulta" onclick="CASO_UI.setMode('consulta')">Consulta</button>
+    <button type="button" class="mode-tab" data-mode="montar" onclick="CASO_UI.setMode('montar')">Montar pessoa</button>
     <button type="button" class="mode-tab" data-mode="caso" onclick="CASO_UI.setMode('caso')">O caso</button>
     <button type="button" class="mode-tab" data-mode="ficha" onclick="CASO_UI.setMode('ficha')">Ficha</button>
     <button type="button" class="mode-tab" data-mode="equipas" onclick="CASO_UI.setMode('equipas')">Equipas</button>
   </nav>
   <div class="top-actions">
+    <button type="button" id="btn-fx" class="zh-toggle active" onclick="CASO_UI.toggleFx()" title="Efeitos sonoros">🔊 Som</button>
     <button type="button" id="btn-zh" class="zh-toggle" onclick="CASO_UI.toggleZh()">繁體中文: OFF</button>
+    <button type="button" class="zh-toggle" onclick="CASO_UI.toggleFull()" title="Ecrã inteiro">⛶</button>
   </div>
 </header>
-<div class="step-ribbon" role="navigation" aria-label="Etapas da lição">
-  {"".join(ribbon_parts)}
+<div class="lesson-bar-wrap" role="navigation" aria-label="Escolher lição">
+  <div class="lesson-bar">{lesson_btns}</div>
 </div>
+<div id="step-ribbon" class="step-ribbon" role="navigation" aria-label="Etapas da lição"></div>
 <main id="stage-root" class="stage">
   <noscript>Ative o JavaScript no navegador para utilizar o ecrã interativo.</noscript>
 </main>

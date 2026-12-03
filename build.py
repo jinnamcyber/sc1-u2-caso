@@ -23,6 +23,7 @@ if str(ROOT) not in sys.path:
 def _collect_caso_bundle() -> Dict[str, Any]:
     from src import (
         CASO_META,
+        CONSULTA_U2,
         CONSTRUTOR_PESSOA,
         CORES_U2,
         GUIA_PERSONAGEM,
@@ -39,6 +40,7 @@ def _collect_caso_bundle() -> Dict[str, Any]:
         "pistas": PISTAS,
         "suspeitos": SUSPEITOS,
         "construtor_pessoa": CONSTRUTOR_PESSOA,
+        "consulta": CONSULTA_U2,
         "licao_1": LICAO_1,
         "licoes": LICOES,
     }
@@ -145,14 +147,21 @@ def main() -> None:
     bundle = _collect_caso_bundle()
 
     from src.motor.paper import build_paper_pdfs
+    import shutil
 
-    aluno_pdf, sol_pdf = build_paper_pdfs(bundle, bundle["licao_1"], output_dir)
-    print(f"[BUILD] Gerado: {aluno_pdf}")
-    print(f"[BUILD] Gerado: {sol_pdf}")
+    for lic in bundle["licoes"]:
+        num = lic.get("numero", 1)
+        a_pdf, s_pdf = build_paper_pdfs(bundle, lic, output_dir, prefix=f"ficha-licao{num}")
+        print(f"[BUILD] Gerado: {a_pdf}")
+        print(f"[BUILD] Gerado: {s_pdf}")
+        if num == 1:
+            shutil.copy2(a_pdf, output_dir / "ficha-aluno.pdf")
+            shutil.copy2(s_pdf, output_dir / "ficha-solucoes.pdf")
 
     if not args.paper_only:
         screen_html = _build_screen(bundle, output_dir)
-        print(f"[BUILD] Gerado: {screen_html}")
+        shutil.copy2(screen_html, ROOT / "index.html")
+        print(f"[BUILD] Gerado: {screen_html} (+ index.html)")
 
     import check
 

@@ -1089,13 +1089,14 @@ def build_paper_pdfs(
     licao: Mapping[str, Any],
     output_dir: Path,
     chrome_path: str = CHROME_DEFAULT,
+    prefix: str = "ficha",
 ) -> Tuple[Path, Path]:
     """Gera PDF A4 sincronizado para o aluno e para o professor a partir da fonte única."""
     import tempfile
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    aluno_pdf_path = output_dir / "ficha-aluno.pdf"
-    solucoes_pdf_path = output_dir / "ficha-solucoes.pdf"
+    aluno_pdf_path = output_dir / f"{prefix}-aluno.pdf"
+    solucoes_pdf_path = output_dir / f"{prefix}-solucoes.pdf"
 
     tmp_base = "/tmp" if Path("/tmp").is_dir() else None
     with tempfile.TemporaryDirectory(dir=tmp_base, prefix="ficha-u2-") as tmp_dir:

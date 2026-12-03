@@ -97,8 +97,56 @@ body.show-zh span.zh { display: inline !important; margin-left: 6px; font-size: 
 
 .step-ribbon {
   display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
-  background: #f4ead2; border-bottom: 2px solid var(--ink); padding: 8px 16px;
+  background: #f4ead2; border-bottom: 2px solid var(--ink); padding: 7px 16px;
 }
+.lesson-bar-wrap {
+  background: #fffdf6; border-bottom: 2px solid var(--ink); padding: 7px 16px;
+}
+.lesson-bar {
+  max-width: 1520px; margin: 0 auto; display: flex; gap: 7px; flex-wrap: wrap; justify-content: center;
+}
+.lesson-btn {
+  padding: 5px 13px; font-size: 0.88rem; border-radius: 10px; background: #fff;
+  border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);
+}
+.lesson-btn.active { background: var(--purple); color: #fffaf0; }
+.hero-banner {
+  background: radial-gradient(circle at 82% 20%, #6e54cf 0%, #563eb1 58%, #3a2682 100%);
+  color: #fff9e9; border: 2.5px solid var(--ink); border-radius: 20px; box-shadow: var(--shadow-lg);
+  padding: 20px 26px; margin-bottom: 18px; display: grid; grid-template-columns: 1.4fr auto; gap: 18px; align-items: center;
+}
+.hero-eyebrow {
+  display: inline-block; background: var(--yellow); color: var(--ink); border: 2px solid var(--ink);
+  padding: 2px 11px; font-family: "Courier New", monospace; font-weight: 800; font-size: 0.86rem; transform: rotate(-1deg);
+}
+.hero-banner h1 { font-family: Georgia, serif; font-size: clamp(1.7rem, 2.6vw, 2.3rem); margin: 8px 0 6px; line-height: 1.08; }
+.hero-banner h1 em { color: var(--yellow); font-style: italic; }
+.hero-mascot {
+  background: #fffdf6; border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink);
+  padding: 10px 14px; text-align: center; cursor: pointer; color: var(--ink); min-width: 190px;
+}
+.hero-mascot:hover { transform: scale(1.03) rotate(-1deg); }
+.consulta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.consulta-card { background: #fffdf6; border: 2px solid var(--ink); border-radius: 15px; box-shadow: var(--shadow); overflow: hidden; }
+.consulta-head { padding: 11px 16px; border-bottom: 2px solid var(--ink); font-weight: 800; font-size: 1.08rem; }
+.mini-lab { background: #fff7dc; border: 2px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 20px; margin-bottom: 16px; }
+.lab-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; }
+.lab-btn { border-radius: 9px; padding: 6px 13px; font-size: 0.94rem; }
+.lab-btn.active { background: var(--navy); color: #fff; }
+.lab-result { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 14px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.clue-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.clue-tab { padding: 5px 12px; font-size: 0.88rem; border-radius: 999px; }
+.clue-tab.active { background: var(--navy); color: var(--yellow); }
+.clue-tab.locked { opacity: 0.45; }
+.solved-banner {
+  background: var(--green); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: var(--shadow);
+  padding: 16px 22px; margin-bottom: 16px; font-size: 1.15rem; font-weight: 700;
+}
+.team-card.is-turn { outline: 4px solid var(--yellow); transform: translateY(-4px); box-shadow: 6px 7px 0 var(--ink); }
+.team-turn-pill { display: inline-block; background: var(--navy); color: var(--yellow); font-size: 0.78rem; padding: 2px 9px; border-radius: 999px; margin-bottom: 4px; }
+.quiz-progress { height: 12px; background: #fff; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+.quiz-progress i { display: block; height: 100%; background: linear-gradient(90deg, #563eb1, #ff7a6b, #ffdd61); transition: width 0.25s ease; }
+@media (max-width: 960px) { .consulta-grid, .lab-result, .hero-banner { grid-template-columns: 1fr; } }
 .step-pill {
   background: #fffdf6; border: 2px solid var(--ink); color: var(--ink);
   padding: 5px 14px; border-radius: 999px; font-size: 0.9rem; font-weight: 750;
