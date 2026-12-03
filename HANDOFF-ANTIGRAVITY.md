@@ -149,3 +149,4 @@ Add a dated line here after each working session.
 
 - 2026-12-01: design approved; handoff written; no build.
 - 2026-12-03: Step 1 sample built (`src/caso.py`, `src/licao1.py`, `src/motor/`, `build.py`, `check.py`); restyled screen to SG1 editorial comic palette and A4 printouts to SG3 B&W plaque/serif style; all 6 `check.py` validations passed (`ficha-aluno.pdf` 3 pp., `ficha-solucoes.pdf` 3 pp., `caso-u2.html` offline with 65 embedded Joana PT-PT clips).
+- 2026-12-03: Replaced macOS `say` audio with 269 offline Microsoft neural PT-PT clips (`edge-tts` `pt-PT-RaquelNeural` & `pt-PT-DuarteNeural` at `-8%`) via `build_neural_audio.py` covering all 6 lessons, 5 clues, 12 suspects, `Consulta`, and Vasco; rebuilt (`12 MB` offline HTML) and passed all 6 `check.py` checks.

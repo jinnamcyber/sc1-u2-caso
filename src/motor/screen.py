@@ -31,51 +31,69 @@ def _collect_speakable_texts(
     pistas: List[Dict[str, Any]],
     suspeitos: List[Dict[str, Any]],
     licoes: List[Dict[str, Any]],
+    consulta: Optional[Mapping[str, Any]] = None,
 ) -> List[Dict[str, str]]:
-    """Recolhe frases faláveis de todas as lições para mapear áudio offline."""
+    """Recolhe frases faláveis de todas as lições e consulta para mapear áudio offline."""
     items: List[Dict[str, str]] = []
     seen: set[str] = set()
 
-    def add(txt: Any, explicit_id: str = "") -> None:
+    def add(txt: Any, explicit_id: str = "", gender: str = "F") -> None:
         norm = audio.normalize_phrase(str(txt or ""))
         if not norm or norm in seen:
             return
         seen.add(norm)
-        items.append({"id": explicit_id or audio.audio_key(norm), "texto_pt": norm})
+        items.append({"id": explicit_id or audio.audio_key(norm), "texto_pt": norm, "gender": gender})
 
-    add(guia.get("saudacao_pt"))
+    add(guia.get("saudacao_pt"), gender="M")
+    for line in (
+        "Lê cada pista com atenção — a resposta está no português!",
+        "Toca num suspeito no quadro «O caso» para o riscar.",
+        "No modo «Ficha», usa «Ampliar» para a última fila ver bem!",
+    ):
+        add(line, gender="M")
     for p in pistas:
-        add(p.get("texto_pt"))
+        add(p.get("texto_pt"), gender="F")
 
     for lic in licoes:
         for fr in lic.get("frases_audio", []) or []:
             if isinstance(fr, Mapping):
-                add(fr.get("texto_pt"), str(fr.get("id") or ""))
+                add(fr.get("texto_pt"), str(fr.get("id") or ""), gender="F")
             elif isinstance(fr, str):
-                add(fr)
+                add(fr, gender="F")
         for sl in lic.get("slides_ensinar", []) or []:
-            add(sl.get("fala_guia_pt"))
-            add(sl.get("destaque_pt"))
+            add(sl.get("fala_guia_pt"), gender="M")
+            add(sl.get("destaque_pt"), gender="F")
             tab = sl.get("tabela_conjugacao")
             if isinstance(tab, Mapping):
                 for lin in tab.get("linhas", []) or []:
-                    add(lin.get("exemplo_pt"))
+                    add(lin.get("exemplo_pt"), gender="F")
             for c in sl.get("cartoes_revelar", []) or []:
-                add(c.get("verso_pt"))
+                add(c.get("verso_pt"), gender="F")
         gancho = lic.get("gancho_proxima_licao")
         if isinstance(gancho, Mapping):
-            add(gancho.get("texto_pt"))
+            add(gancho.get("texto_pt"), gender="M")
         for ex in lic.get("exercicios_ficha", []) or []:
             if ex.get("descricao_cartao_pt"):
-                add(ex.get("descricao_cartao_pt"))
+                add(ex.get("descricao_cartao_pt"), gender="F")
         for rd in lic.get("rondas_equipas", []) or []:
-            add(rd.get("pergunta_pt"))
+            add(rd.get("pergunta_pt"), gender="F")
 
     for s in suspeitos:
+        g = "M" if str(s.get("genero", "f")).lower() == "m" else "F"
         linhas = s.get("linhas_cartao") or {}
         if isinstance(linhas, Mapping):
             for k in range(1, 6):
-                add(linhas.get(k) or linhas.get(str(k)))
+                add(linhas.get(k) or linhas.get(str(k)), gender=g)
+
+    if isinstance(consulta, Mapping):
+        for q in consulta.get("quadros_verbos", []) or []:
+            for row in q.get("linhas", []) or []:
+                if isinstance(row, (list, tuple)) and len(row) >= 3:
+                    add(row[2], gender="F")
+        for lab in consulta.get("mini_labs", []) or []:
+            for c in lab.get("casos", []) or []:
+                add(c.get("ser"), gender="F")
+                add(c.get("estar"), gender="M")
 
     return items
 
@@ -121,7 +139,7 @@ def build_screen_html(
                     uid=f"alvo{lic.get('numero', 1)}_{ex.get('numero', 4)}",
                 )
 
-    speak_items = _collect_speakable_texts(guia_raw, pistas, suspeitos_enriched, licoes)
+    speak_items = _collect_speakable_texts(guia_raw, pistas, suspeitos_enriched, licoes, consulta=consulta)
     cached_bank = audio.load_cache()
     provided_map = dict(audio_map or {})
     text_to_id: Dict[str, str] = {}
